@@ -9,7 +9,7 @@ When a character reduces a hostile creature to **0 HP**, the GM is asked whether
 - Works **without Midi-QOL** via native damage hooks and core HP tracking
 - Optional: a [Midi-QOL](https://gitlab.com/tposney/midi-qol) release compatible with your Foundry/system combination
 
-Version 0.2.0 handles legacy chat flags, activity-based item references, and newer
+Version 0.2.1 handles legacy chat flags, activity-based item references, and newer
 chat data including D&D 5e 6.0.6. The minimum D&D system version is 3.0.0.
 This does not make an old system compatible with a newer Foundry core: the
 system itself must support the selected core. D&D 5e 6.0.6 requires Foundry
@@ -33,6 +33,23 @@ reason. See [COMPATIBILITY.md](COMPATIBILITY.md) for coverage and references.
 4. **Offer** → the killing player gets a spotlight prompt naming the **weapon/item** used
 5. They describe the kill **at the table** (no typing); chat notes that they seized the moment
 6. The defeated creature’s token is marked with a **skull** (dead status / overlay)
+
+## Shared ownership and absent players
+
+Everyone can keep Owner access. The recipient is chosen from logged-in players
+with Owner access, with the player's assigned character taking priority:
+
+1. If exactly one online owner has the attacking actor assigned as their character,
+   that player receives the prompt.
+2. Otherwise, if only one owner is online, that player receives it.
+3. If several owners are online, the GM chooses who is playing the character.
+   The GM can also choose to handle the moment at the table.
+4. With no eligible online owner, the GM handles the spotlight locally.
+
+Set each player's assigned character in Foundry's User Configuration.
+Actor permissions alone cannot identify the primary player when everyone is an
+owner. Unlinked tokens use the same character assignment as their base actor.
+Offline players are never sent a prompt.
 
 ## Settings
 

@@ -243,16 +243,49 @@ async function announceMoment({ attacker, target, weaponName }) {
 }
 
 /**
- * Find a User who should receive the player prompt for this attacker.
+ * Prefer the assigned online player; ask the GM when shared ownership is ambiguous.
  * @param {Actor} attacker
- * @returns {User|null}
+ * @returns {Promise<User|null>} null means the GM handles the spotlight locally.
  */
-function findPlayerUser(attacker) {
+export async function findPlayerUser(attacker) {
   if (!attacker) return null;
   const owners = game.users.filter((u) => u.active && !u.isGM && attacker.testUserPermission?.(u, "OWNER"));
-  if (owners.length) return owners[0];
-  if (attacker.hasPlayerOwner) {
-    return game.users.find((u) => u.character?.id === attacker.id) || null;
+  // Synthetic token actors retain the base Actor ID, but have a different UUID.
+  const assigned = owners.filter(u => u.character?.id === attacker.id);
+  if (assigned.length === 1) return assigned[0];
+  if (owners.length === 1) return owners[0];
+  if (!owners.length) return null;
+
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  try {
+    const recipientId = await DialogV2.wait({
+      window: { title: game.i18n.localize("MOMENT_OF_GLORY.GM.RecipientTitle") },
+      classes: ["moment-of-glory-dialog"],
+      position: { width: 480 },
+      content: `
+        <p>${escape(game.i18n.format("MOMENT_OF_GLORY.GM.RecipientHint", { attacker: attacker.name }))}</p>
+        <label>
+          ${escape(game.i18n.localize("MOMENT_OF_GLORY.GM.RecipientLabel"))}
+          <select name="recipient">
+            <option value="">${escape(game.i18n.localize("MOMENT_OF_GLORY.GM.HandleLocally"))}</option>
+            ${owners.map(u => `<option value="${escape(u.id)}">${escape(u.name)}</option>`).join("")}
+          </select>
+        </label>`,
+      buttons: [{
+        action: "send",
+        label: game.i18n.localize("MOMENT_OF_GLORY.GM.RecipientConfirm"),
+        default: true,
+        callback: (_event, button) => button.form.elements.recipient.value
+      }],
+      rejectClose: false
+    });
+    // The chosen user may have logged out or lost permission while the dialog was open.
+    const selected = owners.find(u => u.id === recipientId);
+    if (selected?.active && !selected.isGM && attacker.testUserPermission?.(selected, "OWNER")) return selected;
+  } catch (err) {
+    console.warn(MODULE_ID + " | Recipient selection failed; handling locally", err);
   }
   return null;
 }
@@ -295,7 +328,7 @@ export async function runMomentOfGloryFlow({ attacker, target, weaponName = "you
       return;
     }
 
-    const playerUser = findPlayerUser(attacker);
+    const playerUser = await findPlayerUser(attacker);
     let seized = false;
 
     if (playerUser && playerUser.active) {

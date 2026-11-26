@@ -19,7 +19,12 @@
       "PromptTitle": "Moment of Glory?",
       "PromptContent": "<p><strong>{attacker}</strong> has reduced <strong>{target}</strong> to 0 HP with <strong>{weapon}</strong>.</p><p>Offer them a <em>Moment of Glory</em> to describe the finishing blow?</p>",
       "Offer": "Offer Moment of Glory",
-      "Decline": "Decline — kill as normal"
+      "Decline": "Decline — kill as normal",
+      "RecipientTitle": "Who is playing this character?",
+      "RecipientHint": "Several players online can control {attacker}. Choose who should receive the Moment of Glory, or handle it at the table.",
+      "RecipientLabel": "Send the prompt to",
+      "HandleLocally": "Handle at the table (GM)",
+      "RecipientConfirm": "Continue"
     },
     "Player": {
       "PromptTitle": "A Moment of Glory",
